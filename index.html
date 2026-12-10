@@ -127,7 +127,7 @@
   body.giro-mano .fab-centro .navegar { display: none; }            /* girado con dos dedos: Centrar sigue siendo Centrar */
   body.giro-mano .fab-centro .mira-ic { display: block; }
   /* modo brújula: el mapa (más grande que la pantalla, para que no queden esquinas vacías) gira alrededor de mi ubicación */
-  body.giro #mapa { transition: transform .35s ease-out; transform-origin: 50% 50%; }
+  body.giro #mapa { transition: transform .35s ease-out; transform-origin: 50% 50%; will-change: transform; }
   body.giro .leaflet-marker-icon > :not(.yo-caja):not(.rb) { transform-origin: 0 0; rotate: var(--contra, 0deg); }   /* los carteles siguen derechos */
   body.giro .leaflet-control-container { display: none; }
   .b-brujula { position: fixed; z-index: 450; right: 12px; top: calc(var(--arriba) + 62px); width: 44px; height: 44px; border-radius: 50%; display: none; place-items: center;
@@ -1788,7 +1788,7 @@ function armarGiro(centroDado) {
   if (!girando) return;
   const c = pivoteGiro(), W = innerWidth, H = innerHeight;
   const D = Math.ceil(2 * Math.max(Math.hypot(c.x, c.y), Math.hypot(W - c.x, c.y), Math.hypot(c.x, H - c.y), Math.hypot(W - c.x, H - c.y))) + 4;
-  const centro = centroDado || (giroManual || !ultimaUbic ? mapa.getCenter() : ultimaUbic.p);
+  const centro = centroDado || (giroManual ? mapa.containerPointToLatLng(aContenedor(c.x, c.y)) : ultimaUbic ? ultimaUbic.p : mapa.getCenter());
   pivote = c;
   Object.assign(mapaEl.style, { transition: "none", inset: "auto", left: (c.x - D / 2) + "px", top: (c.y - D / 2) + "px", width: D + "px", height: D + "px" });
   mapa.invalidateSize({ pan: false });               // el tamaño cambia de golpe, sin animación (si no, el mapa mide mal)
@@ -1923,12 +1923,15 @@ function aContenedor(x, y) {                         // punto de la pantalla -> 
 }
 function dibujarGiro(final = false) {
   mapaEl.style.transform = `rotate(${giroMapa}deg)`;
+  if (!final && Math.abs(giroMapa - giroRotulos) < 5) return;     // lo caro (enderezar nombres) no en cada cuadro
+  giroRotulos = giroMapa;
   mapaEl.style.setProperty("--contra", -giroMapa + "deg");
   $("brujula-aguja").style.transform = `rotate(${giroMapa}deg)`;
-  if (final || Math.abs(giroMapa - giroRotulos) > 3) { giroRotulos = giroMapa; enderezarRotulos(); }
+  enderezarRotulos();
 }
 function entrarGiroManual() {                        // el mapa pasa a ser un cuadrado grande que gira sobre el centro de lo visible
   giroManual = true;
+  siguiendo = false; $("b-centrar").classList.remove("activo");
   document.body.classList.add("giro-mano");
   const p = pivoteGiro(), centro = mapa.containerPointToLatLng(aContenedor(p.x, p.y));
   girando = true;
@@ -1970,6 +1973,7 @@ function moverPinza() {
 function terminarPinza() {
   const g = pinza;
   pinza = null;
+  setTimeout(() => { if (!pinza) mapa.options.inertia = true; }, 50);
   cancelAnimationFrame(cuadroGesto); cuadroGesto = 0;
   mapaEl.style.transition = "";
   if (!g) return;
@@ -1982,7 +1986,7 @@ function terminarPinza() {
     if (Math.abs(normal180(giroMapa)) < 8) salirGiro();          // casi derecho: vuelve solo al norte
   }
 }
-function moverArrastre() {
+function moverArrastreMapa() {
   cuadroGesto = 0;
   const a = arrastreMapa;
   if (!a || (!a.dx && !a.dy)) return;
@@ -1991,11 +1995,11 @@ function moverArrastre() {
   mapa._rawPanBy(L.point(-x, -y));
   mapa.fire("move");
 }
-function terminarArrastre() {
+function terminarArrastreMapa() {
   const a = arrastreMapa;
   arrastreMapa = null;
   if (!a || !a.movio) return;
-  if (cuadroGesto) { cancelAnimationFrame(cuadroGesto); moverArrastre(); }
+  if (cuadroGesto) { cancelAnimationFrame(cuadroGesto); moverArrastreMapa(); }
   sinClic = Date.now();
   mapa.fire("moveend");
   if (CAJA_MAPA && !CAJA_MAPA.pad(.5).contains(mapa.getCenter())) {      // que no se pierda lejos de Camiri
@@ -2005,9 +2009,11 @@ function terminarArrastre() {
 }
 mapaEl.addEventListener("touchstart", e => {
   if (e.touches.length === 2) {
-    terminarArrastre();
+    terminarArrastreMapa();
     const [a, b] = e.touches, medio = aContenedor((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
-    mapa.stop();
+    mapa._stop();
+    mapa.options.inertia = false;                   // el primer dedo empezó un arrastre: que al cortarse no siga deslizando
+    tocoMapa = true;
     pinza = { a, b, d0: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1, ang0: angulo(a, b), z0: mapa.getZoom(),
               ll: mapa.containerPointToLatLng(medio), puedeGirar: !(girando && !giroManual),
               rota: false, movio: false };
@@ -2024,18 +2030,18 @@ for (const t of ["touchend", "touchcancel"]) mapaEl.addEventListener(t, e => { i
 // un dedo (o el ratón) con el mapa girado a mano
 mapaEl.addEventListener("pointerdown", e => {
   if (!giroManual || pinza || (e.pointerType === "mouse" && e.button !== 0)) return;
-  if (arrastreMapa) { terminarArrastre(); return; }                     // un segundo dedo: lo maneja la pinza
+  if (arrastreMapa) { terminarArrastreMapa(); return; }                     // un segundo dedo: lo maneja la pinza
   arrastreMapa = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, movio: false };
 }, { capture: true, passive: true });
 window.addEventListener("pointermove", e => {
   const a = arrastreMapa;
   if (!a || e.pointerId !== a.id || pinza) return;
   if (!a.movio && Math.hypot(e.clientX - a.x0, e.clientY - a.y0) < 6) return;
-  if (!a.movio) { a.movio = true; mapa.fire("movestart"); }
+  if (!a.movio) { a.movio = true; tocoMapa = true; mapa.fire("movestart"); }
   a.dx += e.clientX - a.x; a.dy += e.clientY - a.y; a.x = e.clientX; a.y = e.clientY;
-  if (!cuadroGesto) cuadroGesto = requestAnimationFrame(moverArrastre);
+  if (!cuadroGesto) cuadroGesto = requestAnimationFrame(moverArrastreMapa);
 }, { passive: true });
-for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, e => { if (arrastreMapa && e.pointerId === arrastreMapa.id) terminarArrastre(); }, { passive: true });
+for (const t of ["pointerup", "pointercancel"]) window.addEventListener(t, e => { if (arrastreMapa && e.pointerId === arrastreMapa.id) terminarArrastreMapa(); }, { passive: true });
 window.addEventListener("click", e => { if (Date.now() - sinClic < 350) { e.stopPropagation(); e.preventDefault(); } }, { capture: true });   // soltar después de arrastrar no toca un cartel
 document.addEventListener("visibilitychange", () => { if (document.hidden) dejarDeVigilar(); else if (siguiendo) afinarUbicacion(); });
 const CAJA_RUTAS = L.latLngBounds(lineas.flatMap(l => l.tramos.flatMap(t => t.pts)));
