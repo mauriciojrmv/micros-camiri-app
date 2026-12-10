@@ -134,7 +134,7 @@
                background: var(--panel); box-shadow: 0 4px 14px rgba(10, 25, 45, .22); }
   body.giro .b-brujula { display: grid; }
   .b-brujula svg { width: 30px; height: 30px; transition: transform .35s ease-out; }
-  body.eligiendo .b-brujula { display: none; }
+  body.eligiendo:not(.giro-mano) .b-brujula { display: none; }
   /* esperando la brújula: el botón muestra la flecha y late */
   body.giro-espera .fab-centro .mira-ic { display: none; }
   body.giro-espera .fab-centro .navegar { display: block; animation: latido 1.1s ease-in-out infinite; }
@@ -1711,11 +1711,13 @@ function abrirElegir(campo) {
   else if (mapa.getZoom() < 15) mapa.setView(mapa.getCenter(), 15, { animate: false });
 }
 function cerrarElegir(listo) {
+  const c = mapa.getCenter();                   // lo que está bajo la marca roja (también con el mapa girado)
+  if (girando) salirGiro(true);
   document.body.classList.remove("eligiendo");
   if (pestana === "ir") capaViaje.addTo(mapa);
   mapa.invalidateSize();
   if (!listo || !eligiendo) { eligiendo = null; return; }
-  const c = mapa.getCenter(), p = [+c.lat.toFixed(6), +c.lng.toFixed(6)], ref = referencia(p);
+  const p = [+c.lat.toFixed(6), +c.lng.toFixed(6)], ref = referencia(p);
   const campo = eligiendo;
   eligiendo = null;
   if (campo === "casa" || campo === "trabajo") {
@@ -1772,6 +1774,7 @@ function dejarDeSeguir() { siguiendo = false; $("b-centrar").classList.remove("a
 const mapaEl = $("mapa");
 let giroMapa = 0, pivote = null, giroManual = false;   // giroManual: girado con dos dedos (no sigue la brújula)
 function pivoteGiro() {                       // dónde queda mi punto en la pantalla: arriba del panel, un poco más abajo del medio
+  if (giroManual && eligiendo) return { x: Math.round(innerWidth / 2), y: Math.round(innerHeight / 2) };   // marcando en el mapa: gira sobre la marca roja
   if (giroManual) {                           // girado con dos dedos: el centro de la parte del mapa que se ve
     if (lateral.matches) { const r = $("hoja").getBoundingClientRect().right; return { x: Math.round((r + innerWidth) / 2), y: Math.round(innerHeight / 2) }; }
     const arriba = 64, abajo = innerHeight - alturaActual() - altoNav();
@@ -2006,7 +2009,7 @@ mapaEl.addEventListener("touchstart", e => {
     const [a, b] = e.touches, medio = aContenedor((a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2);
     mapa.stop();
     pinza = { a, b, d0: Math.hypot(b.clientX - a.clientX, b.clientY - a.clientY) || 1, ang0: angulo(a, b), z0: mapa.getZoom(),
-              ll: mapa.containerPointToLatLng(medio), puedeGirar: !(girando && !giroManual) && !document.body.classList.contains("eligiendo"),
+              ll: mapa.containerPointToLatLng(medio), puedeGirar: !(girando && !giroManual),
               rota: false, movio: false };
     mapaEl.style.transition = "none";
   } else if (e.touches.length > 2) terminarPinza();
