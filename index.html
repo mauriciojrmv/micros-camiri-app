@@ -122,6 +122,7 @@
   body.solo-lineas { --nav: var(--abajo); }
   body.solo-lineas .nav, body.solo-lineas .acciones .boton.ir { display: none !important; }
   body.solo-lineas .acciones { grid-template-columns: 1fr; }
+  body.solo-lineas .solo-completa { display: none; }               /* la edición solo Líneas no lleva autor ni avisos propios */
   .fab-centro .navegar, body.giro .fab-centro .mira-ic { display: none; }
   body.giro .fab-centro .navegar { display: block; }
   body.giro-mano .fab-centro .navegar { display: none; }            /* girado con dos dedos: Centrar sigue siendo Centrar */
@@ -629,6 +630,9 @@
       <dt>Mapa</dt><dd>&copy; colaboradores de OpenStreetMap (licencia ODbL).</dd>
       <dt>Lugares</dt><dd>OpenStreetMap y Overture Maps Foundation (licencia <a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA Permissive 2.0</a>).</dd>
       <dt>Funciona</dt><dd>Gratis y sin registrarse. Después de abrirla una vez, sirve aunque haya poca señal.</dd>
+      <dt class="solo-completa">Privacidad</dt><dd class="solo-completa">No tiene cuentas ni guarda datos en ningún servidor: su ubicación y sus lugares guardados quedan solo en su celular. La vista satelital se descarga de Esri.</dd>
+      <dt class="solo-completa">Aviso</dt><dd class="solo-completa">Aplicación independiente. Las rutas y paradas pueden cambiar: úsela como guía.</dd>
+      <dt class="solo-completa">Hecha por</dt><dd class="solo-completa">Mauricio Jr. Mattinen Valdez</dd>
       <dt>Versión</dt><dd id="acerca-version">—</dd>
     </dl>
     <div class="acciones"><button class="boton claro" id="b-guia">Cómo se usa</button><button class="boton" id="b-acerca-ok">Cerrar</button></div>
@@ -674,7 +678,7 @@ const lateral = window.matchMedia("(min-width: 760px), (orientation: landscape) 
 const calmo = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const FLECHA = '<svg class="i" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>';
 
-// Edición solo Líneas (para el Alcalde): true. App completa: false. Lo cambia _proyecto/herramientas/hacer_edicion_lineas.py
+// Edición solo Líneas: true. App completa: false. Lo cambia _proyecto/herramientas/hacer_edicion_lineas.py
 const SOLO_LINEAS = false;
 if (SOLO_LINEAS) document.body.classList.add("solo-lineas");
 let seleccion = null, marcaYo = null, miPunto = null, ficha = 0, pestana = SOLO_LINEAS ? "lineas" : "ir", girando = false, relojGiro = null;
