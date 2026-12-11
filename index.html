@@ -627,6 +627,7 @@
       <dt>Rutas</dt><dd>Medidas con GPS en recorridos reales de cada línea.</dd>
       <dt>Datos al</dt><dd id="acerca-fecha">—</dd>
       <dt>Mapa</dt><dd>&copy; colaboradores de OpenStreetMap (licencia ODbL).</dd>
+      <dt>Lugares</dt><dd>OpenStreetMap y Overture Maps Foundation (licencia <a href="https://cdla.dev/permissive-2-0/" target="_blank" rel="noopener">CDLA Permissive 2.0</a>).</dd>
       <dt>Funciona</dt><dd>Gratis y sin registrarse. Después de abrirla una vez, sirve aunque haya poca señal.</dd>
       <dt>Versión</dt><dd id="acerca-version">—</dd>
     </dl>
@@ -1676,7 +1677,7 @@ let categoria = null;
 const CATEGORIAS = [
   ["Salud", /Hospital|salud|Consultorio|Dentista/i], ["Mercados", /Mercado|Supermercado|Comercio/i], ["Educación", /Colegio|Universidad|Kínder|Instituto|Facultad|Educaci/i],
   ["Transporte", /Terminal|Transporte|Parada/i], ["Plazas y parques", /Parque|Plaza|Estadio|Polideportivo|Deporte/i], ["Iglesias", /Iglesia/i],
-  ["Instituciones", /Edificio público|Alcaldía|Policía|Correo|Banco|Juzgado|Bomberos|Biblioteca|Instituci/i], ["Farmacias", /Farmacia/i], ["Hoteles", /Hotel/i],
+  ["Instituciones", /Edificio público|Alcaldía|Policía|Correo|Banco|Juzgado|Bomberos|Biblioteca|Instituci/i], ["Farmacias", /Farmacia/i], ["Hoteles", /Hotel/i], ["Comida", /^(Comida|Bar)$/i],
 ];
 function deCategoria(nombre) {
   const re = (CATEGORIAS.find(c => c[0] === nombre) || [])[1];
